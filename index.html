@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Expense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;
+  --border: #e7e5e4;
+  --border-strong: #d6d3d1;
+  --text: #0c0a09;
+  --text-2: #57534e;
+  --text-3: #a8a29e;
+  --success: #16a34a;
+  --warn: #d97706;
+  --warn-bg: #fef3c7;
+  --warn-border: #fde68a;
+  --danger: #dc2626;
+  --train: #1e40af;
+  --bus: #ea580c;
+  --tokyo: #16a34a;
+  --osaka: #2563eb;
+  --fukuoka: #db2777;
+  --miyazaki: #f59e0b;
+  --auto: #2563eb;
+  --auto-bg: #eff6ff;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-lg: 0 10px 30px -10px rgba(0,0,0,0.15), 0 4px 12px -4px rgba(0,0,0,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5; font-size: 14px;
+  -webkit-font-smoothing: antialiased; letter-spacing: -0.005em;
+  position: relative; overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    repeating-linear-gradient(90deg,
+      transparent 0, transparent 38px,
+      rgba(12,10,9,0.025) 38px, rgba(12,10,9,0.025) 40px),
+    linear-gradient(180deg, transparent 0, transparent calc(50% - 1px),
+      rgba(12,10,9,0.04) calc(50% - 1px), rgba(12,10,9,0.04) calc(50% + 1px), transparent calc(50% + 1px));
+  background-size: 40px 100%, 100% 200px;
+  opacity: 0.5;
+  mask-image: linear-gradient(180deg, transparent 0, black 200px, black calc(100% - 200px), transparent 100%);
+}
+.container { max-width: 920px; margin: 0 auto; padding: 48px 24px 96px; position: relative; z-index: 1; }
+
+.header { margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--text) 0%, #292524 100%);
+  color: white; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; box-shadow: var(--shadow);
+}
+.logo svg { width: 22px; height: 22px; position: relative; z-index: 1; }
+.logo::after {
+  content: ''; position: absolute; bottom: 4px; left: 4px; right: 4px; height: 2px;
+  background: var(--bus); border-radius: 1px; opacity: 0.9;
+}
+.brand-text h1 {
+  font-family: 'Instrument Serif', serif; font-size: 24px; font-weight: 400;
+  line-height: 1; letter-spacing: -0.01em;
+}
+.brand-text .sub {
+  font-size: 11px; color: var(--text-3); font-family: 'Geist Mono', monospace;
+  margin-top: 4px; display: flex; align-items: center; gap: 6px;
+}
+.brand-text .sub::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--success); box-shadow: 0 0 0 3px rgba(22,163,74,0.15);
+}
+.date-pill {
+  font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 6px 12px; border-radius: 999px;
+}
+
+.trip-info { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label {
+  font-size: 12px; color: var(--text-2); font-weight: 500;
+  display: flex; align-items: center; gap: 6px;
+}
+.label svg { width: 12px; height: 12px; color: var(--text-3); }
+.input {
+  font-family: inherit; font-size: 14px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); transition: all 0.15s; width: 100%;
+}
+.input:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 3px rgba(0,0,0,0.05); }
+.input::placeholder { color: var(--text-3); }
+
+.dest-area {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 24px; box-shadow: var(--shadow-sm);
+}
+.dest-label {
+  font-size: 12px; color: var(--text-2); font-weight: 500;
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 10px;
+}
+.city-buttons {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.city-btn {
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  padding: 10px 18px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.15s;
+  background: var(--surface); color: var(--text);
+  border: 1.5px solid var(--border);
+  display: inline-flex; align-items: center; gap: 8px;
+  letter-spacing: 0.02em;
+}
+.city-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.city-btn .city-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--text-3);
+  transition: all 0.15s;
+}
+.city-btn.tokyo .city-dot { background: var(--tokyo); }
+.city-btn.osaka .city-dot { background: var(--osaka); }
+.city-btn.fukuoka .city-dot { background: var(--fukuoka); }
+.city-btn.miyazaki .city-dot { background: var(--miyazaki); }
+.city-btn.other .city-dot { display: none; }
+.city-btn.other { color: var(--text-2); border-style: dashed; }
+
+/* Selected state */
+.city-btn.selected {
+  background: var(--text); color: white; border-color: var(--text);
+}
+.city-btn.selected .city-dot {
+  background: white; box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
+}
+.city-btn.tokyo.selected { background: var(--tokyo); border-color: var(--tokyo); }
+.city-btn.osaka.selected { background: var(--osaka); border-color: var(--osaka); }
+.city-btn.fukuoka.selected { background: var(--fukuoka); border-color: var(--fukuoka); }
+.city-btn.miyazaki.selected { background: var(--miyazaki); border-color: var(--miyazaki); }
+
+/* Selected destinations with details */
+.dest-selected {
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  display: none; flex-direction: column; gap: 8px;
+}
+.dest-selected.show { display: flex; }
+.dest-row-item {
+  display: flex; gap: 8px; align-items: center;
+}
+.dest-row-item .dest-row-city {
+  font-size: 12px; font-weight: 600;
+  min-width: 70px; display: inline-flex; align-items: center; gap: 6px;
+}
+.dest-row-item .dest-row-city .city-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.dest-row-item .dest-row-city.tokyo .city-dot { background: var(--tokyo); }
+.dest-row-item .dest-row-city.osaka .city-dot { background: var(--osaka); }
+.dest-row-item .dest-row-city.fukuoka .city-dot { background: var(--fukuoka); }
+.dest-row-item .dest-row-city.miyazaki .city-dot { background: var(--miyazaki); }
+.dest-row-item .dest-row-city.other .city-dot { background: var(--text-3); }
+.dest-row-item input {
+  flex: 1;
+  font-family: inherit; font-size: 13px; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.dest-row-item input:focus { outline: none; background: var(--surface); border-color: var(--text); }
+.dest-row-item .dest-row-remove {
+  width: 28px; height: 28px;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--text-3); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.dest-row-item .dest-row-remove:hover { background: #fef2f2; color: var(--danger); }
+.dest-row-item .dest-row-remove svg { width: 14px; height: 14px; }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; margin-top: 24px; }
+.section-title {
+  font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -0.01em;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title svg { width: 16px; height: 16px; color: var(--text-2); }
+.counter {
+  font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--text-3);
+  background: var(--surface-2); padding: 3px 8px; border-radius: 4px;
+}
+
+.city-section { margin-bottom: 28px; }
+.city-section-head {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  padding-bottom: 10px; border-bottom: 2px solid var(--border);
+}
+.city-name {
+  font-family: 'Instrument Serif', serif; font-size: 22px; font-weight: 400;
+  letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px;
+}
+.city-bracket { color: var(--text-3); font-size: 22px; }
+.city-detail { font-size: 12px; color: var(--text-3); margin-left: 2px; }
+.city-tag {
+  font-size: 10px; padding: 2px 8px; border-radius: 999px;
+  font-weight: 600; letter-spacing: 0.03em;
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+}
+.city-tag.tokyo { color: var(--tokyo); border-color: rgba(22,163,74,0.3); background: rgba(22,163,74,0.06); }
+.city-tag.osaka { color: var(--osaka); border-color: rgba(37,99,235,0.3); background: rgba(37,99,235,0.06); }
+.city-tag.fukuoka { color: var(--fukuoka); border-color: rgba(219,39,119,0.3); background: rgba(219,39,119,0.06); }
+.city-tag.miyazaki { color: var(--miyazaki); border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.06); }
+.city-summary {
+  margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 13px;
+  color: var(--text-2); font-weight: 500;
+}
+
+.routes { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.routes::before {
+  content: ''; position: absolute; left: 27px; top: 16px; bottom: 16px;
+  width: 2px;
+  background-image: linear-gradient(180deg, var(--border-strong) 60%, transparent 60%);
+  background-size: 2px 10px; background-repeat: repeat-y;
+  z-index: 0; pointer-events: none;
+}
+.route-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 28px 1fr 16px 1fr 130px 110px 32px 32px;
+  gap: 10px; align-items: center; transition: all 0.15s;
+  position: relative; z-index: 1;
+}
+.route-item:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.route-item.private { background: var(--surface-2); }
+.route-item.private .station-input, .route-item.private .fare-input { color: var(--text-2); }
+.route-num {
+  position: relative;
+  font-family: 'Geist Mono', monospace; font-size: 11px;
+  color: var(--text-3); font-weight: 500; text-align: center;
+}
+.route-num::before {
+  content: ''; position: absolute;
+  left: 50%; top: -16px; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--text); z-index: 2;
+}
+.route-item.private .route-num::before { border-color: var(--text-3); }
+.route-item.train-mode .route-num::before { border-color: var(--train); }
+.route-item.bus-mode .route-num::before { border-color: var(--bus); }
+
+.station-field { position: relative; }
+.station-input, .fare-input {
+  font-family: inherit; font-size: 14px; padding: 8px 32px 8px 10px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text); transition: all 0.15s; width: 100%;
+}
+.fare-input { padding-right: 10px; }
+.station-input:focus, .fare-input:focus {
+  outline: none; background: var(--surface); border-color: var(--text);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.05);
+}
+.station-input::placeholder, .fare-input::placeholder { color: var(--text-3); }
+.map-pin-btn {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border: none; background: transparent;
+  cursor: pointer; border-radius: 4px; color: var(--text-3);
+  display: flex; align-items: center; justify-content: center;
+}
+.map-pin-btn:hover { background: rgba(0,0,0,0.06); color: var(--tokyo); }
+.map-pin-btn.has-pin { color: var(--tokyo); }
+.map-pin-btn svg { width: 14px; height: 14px; }
+
+.arrow { text-align: center; color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+.arrow svg { width: 14px; height: 14px; }
+.fare-wrap { position: relative; }
+.fare-wrap::before {
+  content: '¥'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--text-3); font-size: 13px; font-weight: 500; pointer-events: none;
+}
+.fare-input { padding-left: 22px; font-family: 'Geist Mono', monospace; font-weight: 500; text-align: right; }
+
+/* 往復・回数 UI */
+.fare-multiplier {
+  display: flex; align-items: center; gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.rt-btn {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 6px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-3); font-size: 10px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s;
+  font-family: inherit;
+}
+.rt-btn svg { width: 9px; height: 9px; }
+.rt-btn:hover { background: var(--surface); border-color: var(--border-strong); color: var(--text-2); }
+.rt-btn.active {
+  background: rgba(168,85,247,0.1);
+  border-color: rgba(168,85,247,0.4);
+  color: #a855f7;
+}
+.count-input-wrap {
+  display: inline-flex; align-items: center; gap: 1px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 4px; padding: 1px 4px;
+}
+.count-x { color: var(--text-3); font-size: 10px; font-weight: 600; }
+.count-input {
+  width: 28px; padding: 2px 0;
+  border: none; background: transparent;
+  font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 600;
+  color: var(--text); text-align: center;
+  -moz-appearance: textfield;
+}
+.count-input::-webkit-outer-spin-button,
+.count-input::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.count-input:focus { outline: none; }
+.fare-subtotal {
+  margin-left: auto;
+  font-family: 'Geist Mono', monospace; font-size: 11px;
+  font-weight: 600; color: var(--text-2);
+}
+.fare-subtotal .yen { color: var(--text-3); margin-right: 1px; }
+.fare-subtotal.multiplied { color: #a855f7; }
+/* Auto-filled fare visual cue */
+.fare-wrap.auto::after {
+  content: 'AUTO'; position: absolute; right: 4px; top: -7px;
+  font-family: 'Geist Mono', monospace; font-size: 8px; font-weight: 600;
+  letter-spacing: 0.05em;
+  background: var(--auto); color: white;
+  padding: 1px 4px; border-radius: 3px;
+}
+.fare-wrap.auto .fare-input { background: var(--auto-bg); color: var(--auto); font-weight: 600; }
+
+.mode-segmented {
+  display: flex; background: var(--surface-2); border-radius: var(--radius-sm);
+  padding: 2px; border: 1px solid var(--border);
+}
+.mode-segmented button {
+  flex: 1; background: transparent; border: none; cursor: pointer;
+  padding: 5px 4px; border-radius: 4px; transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-3);
+}
+.mode-segmented button svg { width: 16px; height: 16px; }
+.mode-segmented button.active { background: var(--surface); box-shadow: var(--shadow-sm); }
+.mode-segmented button.active.train { color: var(--train); }
+.mode-segmented button.active.bus { color: var(--bus); }
+.mode-segmented button.active.other { color: var(--text); }
+.segmented {
+  display: flex; background: var(--surface-2); border-radius: var(--radius-sm);
+  padding: 2px; border: 1px solid var(--border);
+}
+.segmented button {
+  flex: 1; background: transparent; border: none; font-family: inherit;
+  font-size: 12px; font-weight: 500; color: var(--text-3); padding: 6px 4px;
+  border-radius: 4px; cursor: pointer; transition: all 0.15s;
+}
+.segmented button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.segmented button.active.private-active { color: var(--danger); }
+.icon-btn {
+  width: 32px; height: 32px; border: 1px solid var(--border); background: var(--surface);
+  border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center;
+  justify-content: center; transition: all 0.15s; color: var(--text-2); padding: 0;
+}
+.icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+.icon-btn.delete-btn:hover { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+.icon-btn svg { width: 14px; height: 14px; }
+
+.add-row { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font-family: inherit; font-size: 13px; font-weight: 500; padding: 9px 14px;
+  border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.btn-primary { background: var(--text); color: var(--surface); border-color: var(--text); }
+.btn-primary:hover { background: #292524; border-color: #292524; color: var(--surface); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn svg { width: 14px; height: 14px; }
+
+.check-panel {
+  margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm);
+}
+.check-header {
+  display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px;
+  margin-bottom: 10px;
+}
+.check-header svg { width: 16px; height: 16px; }
+.check-header.ok { color: var(--success); }
+.check-header.warn { color: var(--warn); }
+.check-list { display: flex; flex-direction: column; gap: 8px; }
+.check-item {
+  display: flex; gap: 10px; padding: 10px 12px;
+  background: var(--warn-bg); border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm); font-size: 13px; color: #78350f;
+  align-items: flex-start;
+}
+.check-item svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; color: var(--warn); }
+.check-item.ok { background: rgba(22,163,74,0.06); border-color: rgba(22,163,74,0.2); color: #14532d; }
+.check-item.ok svg { color: var(--success); }
+.check-item-msg strong { display: block; margin-bottom: 2px; }
+.check-item-msg small { color: inherit; opacity: 0.75; }
+
+.summary {
+  margin-top: 24px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+  position: relative;
+}
+.summary-row { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.summary-cell { padding: 20px 24px; border-right: 1px solid var(--border); position: relative; }
+.summary-cell:last-child { border-right: none; }
+.summary-cell.primary { background: var(--text); color: var(--surface); overflow: hidden; }
+.summary-cell:not(:last-child)::after {
+  content: ''; position: absolute; right: -3px; top: 0; bottom: 0; width: 6px;
+  background-image: radial-gradient(circle, var(--bg) 1.5px, transparent 1.5px);
+  background-size: 6px 8px; background-repeat: repeat-y; background-position: center;
+  z-index: 2;
+}
+.summary-cell.primary::before {
+  content: ''; position: absolute; top: -20px; right: -20px; width: 100px; height: 100px;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1.5px, transparent 1.5px);
+  background-size: 12px 12px; border-radius: 50%; pointer-events: none;
+}
+.summary-cell .summary-label {
+  font-size: 11px; font-weight: 500; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;
+}
+.summary-cell.primary .summary-label { color: rgba(255,255,255,0.6); }
+.summary-cell .summary-value {
+  font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 600;
+  letter-spacing: -0.02em; color: var(--text); position: relative; z-index: 1;
+}
+.summary-cell.primary .summary-value { color: var(--surface); font-size: 28px; }
+.summary-cell .summary-value .yen { color: var(--text-3); margin-right: 4px; font-weight: 500; }
+.summary-cell.primary .summary-value .yen { color: rgba(255,255,255,0.5); }
+.actions { margin-top: 20px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+.saved-section { margin-top: 56px; }
+.template-section { margin-top: 48px; }
+.saved-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+
+/* テンプレートカード */
+.template-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;
+}
+.template-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden;
+}
+.template-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, #a855f7 0%, #ec4899 100%); opacity: 0.6;
+}
+.template-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); transform: translateY(-1px); }
+.template-card:hover::before { opacity: 1; }
+.template-card .tpl-name {
+  font-size: 14px; font-weight: 600; margin-bottom: 4px;
+  letter-spacing: -0.01em; padding-right: 56px;
+}
+.template-card .tpl-meta {
+  font-family: 'Geist Mono', monospace; font-size: 11px;
+  color: var(--text-3); margin-bottom: 8px;
+}
+.template-card .tpl-loop-info {
+  font-size: 11px; color: #a855f7; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(168,85,247,0.08); padding: 2px 8px; border-radius: 999px;
+}
+.template-card .tpl-actions {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; gap: 2px;
+  opacity: 0; transition: opacity 0.15s;
+}
+.template-card:hover .tpl-actions { opacity: 1; }
+.template-card .tpl-actions button {
+  width: 24px; height: 24px;
+  background: transparent; border: none; color: var(--text-3); cursor: pointer;
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+}
+.template-card .tpl-actions button:hover { background: var(--surface-2); color: var(--text); }
+.template-card .tpl-actions button.delete-btn:hover { background: #fef2f2; color: var(--danger); }
+.tpl-empty {
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  padding: 24px; text-align: center; color: var(--text-3); font-size: 13px;
+}
+
+.station-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.station-pick-btn {
+  font-family: inherit; font-size: 14px; font-weight: 500;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.15s;
+  background: var(--surface); color: var(--text);
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  text-align: left;
+}
+.station-pick-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.station-pick-btn svg {
+  width: 14px; height: 14px; color: var(--text-3);
+  flex-shrink: 0;
+}
+.station-pick-btn:hover svg { color: var(--text); }
+
+/* 地図モーダル内の他都市駅セクション */
+.other-cities-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.other-cities-header {
+  font-size: 11px; font-weight: 600; color: var(--text-2);
+  letter-spacing: 0.05em; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.other-cities-header::before {
+  content: ''; width: 3px; height: 12px; background: var(--text-3); border-radius: 1px;
+}
+.other-cities-list {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.other-city-group {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.other-city-label {
+  font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 999px;
+  min-width: 60px; justify-content: center;
+}
+.other-city-label .city-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.other-city-label.osaka { background: rgba(37,99,235,0.08); color: var(--osaka); }
+.other-city-label.osaka .city-dot { background: var(--osaka); }
+.other-city-label.fukuoka { background: rgba(219,39,119,0.08); color: var(--fukuoka); }
+.other-city-label.fukuoka .city-dot { background: var(--fukuoka); }
+.other-city-label.miyazaki { background: rgba(245,158,11,0.08); color: var(--miyazaki); }
+.other-city-label.miyazaki .city-dot { background: var(--miyazaki); }
+.other-city-buttons {
+  display: flex; gap: 4px; flex-wrap: wrap; flex: 1;
+}
+.other-city-pill {
+  font-family: inherit; font-size: 11px; font-weight: 500;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.15s;
+}
+.other-city-pill:hover {
+  background: var(--text); color: var(--surface); border-color: var(--text);
+}
+.tpl-save-section {
+  margin-bottom: 16px; padding-bottom: 14px;
+  border-bottom: 1px dashed var(--border);
+}
+.tpl-save-section label {
+  display: block; font-size: 12px; color: var(--text-2);
+  font-weight: 500; margin-bottom: 6px;
+}
+.tpl-route-list {
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 320px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 8px;
+}
+.tpl-route-row {
+  display: grid; grid-template-columns: 28px 24px 1fr 16px 1fr 80px;
+  gap: 8px; align-items: center;
+  padding: 8px 10px; font-size: 13px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.tpl-route-row.loop {
+  background: rgba(168,85,247,0.06);
+  border-color: rgba(168,85,247,0.3);
+}
+.tpl-route-row .row-num {
+  font-family: 'Geist Mono', monospace; font-size: 11px;
+  color: var(--text-3); text-align: center;
+}
+.tpl-route-row input[type="checkbox"] {
+  width: 16px; height: 16px; cursor: pointer; accent-color: #a855f7;
+}
+.tpl-route-row .arrow { text-align: center; color: var(--text-3); }
+.tpl-route-row .amt {
+  font-family: 'Geist Mono', monospace; font-weight: 600;
+  text-align: right; font-size: 12px;
+}
+.tpl-route-row .loop-badge {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  color: #a855f7; background: rgba(168,85,247,0.12);
+  padding: 1px 6px; border-radius: 999px; margin-left: 4px;
+}
+.saved-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden;
+}
+.saved-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--train) 0%, var(--bus) 100%); opacity: 0.6;
+}
+.saved-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); transform: translateY(-1px); }
+.saved-card:hover::before { opacity: 1; }
+.saved-name {
+  font-size: 14px; font-weight: 600; margin-bottom: 2px; color: var(--text);
+  letter-spacing: -0.01em; padding-right: 56px;
+}
+.saved-meta { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--text-3); margin-bottom: 8px; }
+.saved-amount {
+  font-family: 'Geist Mono', monospace; font-size: 16px; font-weight: 600;
+  color: var(--text); letter-spacing: -0.01em;
+}
+.saved-amount .yen { color: var(--text-3); margin-right: 2px; font-weight: 500; }
+.saved-actions {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; gap: 2px;
+  opacity: 0; transition: opacity 0.15s;
+}
+.saved-card:hover .saved-actions { opacity: 1; }
+.saved-action-btn {
+  width: 24px; height: 24px;
+  background: transparent; border: none; color: var(--text-3); cursor: pointer;
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.saved-action-btn:hover { background: var(--surface-2); color: var(--text); }
+.saved-action-btn.saved-delete:hover { background: #fef2f2; color: var(--danger); }
+.empty {
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  padding: 32px; text-align: center; color: var(--text-3); font-size: 13px;
+}
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--text); color: var(--surface);
+  padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; opacity: 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 1000; box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast svg { width: 14px; height: 14px; color: var(--success); }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(12,10,9,0.5);
+  backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+  z-index: 2000; padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 14px; max-width: 720px; width: 100%;
+  max-height: 90vh; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.modal-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title { font-family: 'Instrument Serif', serif; font-size: 20px; font-weight: 400; }
+.modal-close {
+  width: 32px; height: 32px; background: var(--surface-2); border: none;
+  border-radius: var(--radius-sm); cursor: pointer; display: flex;
+  align-items: center; justify-content: center; color: var(--text-2);
+}
+.modal-close:hover { background: var(--border); color: var(--text); }
+.modal-close svg { width: 14px; height: 14px; }
+.modal-body { padding: 20px; overflow-y: auto; }
+.modal-hint {
+  font-size: 12px; color: var(--text-3); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ===== Fare Table Modal ===== */
+.fare-add-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px; background: var(--surface-2);
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+}
+.fare-add-row .input { font-size: 13px; }
+.fare-arrow { color: var(--text-3); font-size: 14px; }
+.fare-list {
+  margin-top: 12px; display: flex; flex-direction: column; gap: 0;
+  max-height: 360px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.fare-row {
+  display: grid;
+  grid-template-columns: 1fr 16px 1fr 100px 32px;
+  gap: 10px; align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.fare-row:last-child { border-bottom: none; }
+.fare-row:hover { background: var(--surface-2); }
+.fare-row .from-name, .fare-row .to-name {
+  font-weight: 500; color: var(--text);
+}
+.fare-row .row-arrow { color: var(--text-3); text-align: center; }
+.fare-row .amount {
+  font-family: 'Geist Mono', monospace; font-weight: 600;
+  text-align: right; color: var(--text);
+}
+.fare-row .amount .yen { color: var(--text-3); margin-right: 2px; font-weight: 500; }
+.fare-row-empty {
+  padding: 32px; text-align: center; color: var(--text-3); font-size: 13px;
+}
+
+.map-wrap {
+  background: #fafaf9;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  position: relative; max-width: 100%;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+.map-svg { width: 100%; height: 100%; display: block; }
+
+/* Route lines */
+.route-line {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-line.yamanote { stroke: #9ACD32; }     /* 山手線 */
+.route-line.keihintohoku { stroke: #0078C7; } /* 京浜東北 */
+.route-line.chuo { stroke: #F15A22; }         /* 中央線快速 */
+.route-line.monorail { stroke: #00ACE6; }     /* 東京モノレール */
+.route-line.keikyu { stroke: #E60012; }       /* 京急 */
+.route-line.tokaido { stroke: #FFD400; }      /* 東海道新幹線 */
+.route-line.metro-ginza { stroke: #F39700; }  /* 銀座線 */
+.route-line.metro-hibiya { stroke: #9CA5B5; } /* 日比谷線 */
+.route-line.narita { stroke: #1E40AF; }       /* 成田アクセス */
+.route-line.shinyoko { stroke: #888; }        /* 新横浜方面 */
+.route-line.denentoshi { stroke: #00A0E9; }   /* 田園都市線 */
+
+/* Station marker */
+.map-station { cursor: pointer; }
+.map-station .station-dot-outer {
+  fill: #ffffff;
+  stroke: #0c0a09;
+  stroke-width: 2.5;
+  transition: all 0.15s;
+}
+.map-station .station-dot-inner {
+  fill: #0c0a09;
+  transition: all 0.15s;
+}
+.map-station:hover .station-dot-outer {
+  fill: #fff7ed;
+  stroke: #ea580c;
+  stroke-width: 3;
+}
+.map-station:hover .station-dot-inner { fill: #ea580c; }
+
+/* Terminal (interchange) marker - larger, double ring */
+.map-station.terminal .station-dot-outer { r: 11; stroke-width: 3; }
+.map-station.terminal .station-dot-inner { r: 4; }
+.map-station.airport .station-dot-outer {
+  fill: #fff7ed; stroke: #ea580c; stroke-width: 3; r: 11;
+}
+.map-station.airport .station-dot-inner { fill: #ea580c; r: 4; }
+
+/* Hit area (invisible, larger circle for easier tap) */
+.map-station .station-hitarea {
+  fill: transparent;
+}
+
+/* Station label */
+.station-label {
+  font-family: 'Geist', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  fill: #0c0a09;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #fafaf9;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.station-label.airport { fill: #ea580c; }
+.station-label.terminal { font-size: 13px; }
+
+/* Map background subtle grid (very faint) */
+.map-bg-grid line { stroke: rgba(0,0,0,0.025); stroke-width: 1; }
+
+/* Legend */
+.map-legend {
+  margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;
+  font-size: 11px; color: var(--text-2);
+}
+.map-legend .legend-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 999px;
+}
+.map-legend .line {
+  width: 14px; height: 3px; border-radius: 2px;
+}
+
+@media (max-width: 760px) {
+  .container { padding: 24px 16px 80px; }
+  .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .trip-info { grid-template-columns: 1fr; gap: 14px; }
+  .routes::before { display: none; }
+  .route-num::before { display: none; }
+  .route-item { grid-template-columns: 24px 1fr 1fr; gap: 8px; padding: 14px; }
+  .route-item .from-field { grid-column: 2 / 4; }
+  .route-item .arrow { display: none; }
+  .route-item .to-field { grid-column: 2 / 4; }
+  .route-item .fare-field { grid-column: 2 / 3; }
+  .route-item .mode-field { grid-column: 3 / 4; }
+  .route-item .search-btn { grid-column: 2 / 3; }
+  .route-item .delete-btn { grid-column: 3 / 4; justify-self: end; }
+  .summary-row { grid-template-columns: 1fr; }
+  .summary-cell { border-right: none; border-bottom: 1px solid var(--border); }
+  .summary-cell:last-child { border-bottom: none; }
+  .summary-cell.primary { order: -1; }
+  .summary-cell:not(:last-child)::after { display: none; }
+  .city-section-head { flex-wrap: wrap; }
+  .city-summary { margin-left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="16" rx="3"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>
+          <circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>
+          <line x1="8" y1="19" x2="6" y2="22"/>
+          <line x1="16" y1="19" x2="18" y2="22"/>
+          <rect x="7" y="6" width="10" height="3.5" rx="0.5" fill="currentColor" opacity="0.3"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Trip Expense</h1>
+        <div class="sub" id="currentDate"></div>
+      </div>
+    </div>
+    <div class="date-pill">v1.4 · auto fare + xlsx</div>
+  </header>
+
+  <div class="trip-info">
+    <div class="field">
+      <label class="label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        出張タイトル（任意）
+      </label>
+      <input type="text" class="input" id="tripName" placeholder="例：四半期レビュー出張">
+    </div>
+    <div class="field">
+      <label class="label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        開始日
+      </label>
+      <input type="date" class="input" id="startDate">
+    </div>
+    <div class="field">
+      <label class="label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        終了日
+      </label>
+      <input type="date" class="input" id="endDate">
+    </div>
+  </div>
+
+  <div class="dest-area">
+    <div class="dest-label">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      出張先（複数選択可）
+    </div>
+    <div class="city-buttons">
+      <button class="city-btn tokyo" data-city="東京" onclick="toggleCity('東京')">
+        <span class="city-dot"></span>東京
+      </button>
+      <button class="city-btn osaka" data-city="大阪" onclick="toggleCity('大阪')">
+        <span class="city-dot"></span>大阪
+      </button>
+      <button class="city-btn fukuoka" data-city="福岡" onclick="toggleCity('福岡')">
+        <span class="city-dot"></span>福岡
+      </button>
+      <button class="city-btn miyazaki" data-city="宮崎" onclick="toggleCity('宮崎')">
+        <span class="city-dot"></span>宮崎
+      </button>
+      <button class="city-btn other" data-city="その他" onclick="addOtherCity()">
+        <span class="city-dot"></span>+ その他
+      </button>
+    </div>
+    <!-- 選択中の出張先（詳細入力可） -->
+    <div class="dest-selected" id="destSelected"></div>
+  </div>
+
+  <div id="citySections"></div>
+
+  <div class="check-panel" id="checkPanel" style="display:none">
+    <div id="checkHeader" class="check-header"></div>
+    <div id="checkList" class="check-list"></div>
+  </div>
+
+  <div class="summary">
+    <div class="summary-row">
+      <div class="summary-cell">
+        <div class="summary-label">私用</div>
+        <div class="summary-value"><span class="yen">¥</span><span id="privateTotal">0</span></div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">総合計</div>
+        <div class="summary-value"><span class="yen">¥</span><span id="grandTotal">0</span></div>
+      </div>
+      <div class="summary-cell primary">
+        <div class="summary-label">業務（精算対象）</div>
+        <div class="summary-value"><span class="yen">¥</span><span id="businessTotal">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="openFareModal()" style="margin-right:auto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+      運賃テーブル
+    </button>
+    <button class="btn" onclick="copyToClipboard()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      コピー
+    </button>
+    <button class="btn" onclick="exportXlsx()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      エクセルで書き出し
+    </button>
+    <button class="btn btn-primary" onclick="saveTrip()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      この出張を保存
+    </button>
+  </div>
+
+  <!-- テンプレート -->
+  <section class="template-section">
+    <div class="section-head">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+        テンプレート
+      </div>
+      <button class="btn btn-ghost" onclick="saveAsTemplate()" style="font-size:12px;padding:6px 10px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        現在の経路をテンプレ化
+      </button>
+    </div>
+    <div id="templateList"></div>
+  </section>
+
+  <section class="saved-section">
+    <div class="section-head">
+      <div class="section-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/></svg>
+        保存済み
+      </div>
+      <div class="counter" id="savedCount">0 件</div>
+    </div>
+    <div id="savedList"></div>
+  </section>
+</div>
+
+<div class="modal-overlay" id="mapModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">東京エリア – 駅を選択</div>
+      <button class="modal-close" onclick="closeMap()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-hint">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        東京エリア主要駅 · 路線図風
+      </div>
+      <div class="map-wrap">
+        <svg class="map-svg" viewBox="0 0 800 600" id="mapSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="map-legend">
+        <span class="legend-item"><span class="line" style="background:#9ACD32"></span>山手線</span>
+        <span class="legend-item"><span class="line" style="background:#0078C7"></span>京浜東北</span>
+        <span class="legend-item"><span class="line" style="background:#F15A22"></span>中央線</span>
+        <span class="legend-item"><span class="line" style="background:#F39700"></span>銀座線</span>
+        <span class="legend-item"><span class="line" style="background:#9CA5B5"></span>日比谷線</span>
+        <span class="legend-item"><span class="line" style="background:#00ACE6"></span>モノレール</span>
+        <span class="legend-item"><span class="line" style="background:#E60012"></span>京急</span>
+        <span class="legend-item"><span class="line" style="background:#FFD400"></span>新幹線</span>
+        <span class="legend-item"><span class="line" style="background:#00A0E9"></span>田園都市線</span>
+        <span class="legend-item"><span class="line" style="background:#1E40AF"></span>成田アクセス</span>
+      </div>
+
+      <!-- 他都市の駅クイック選択 -->
+      <div class="other-cities-section">
+        <div class="other-cities-header">他都市の駅</div>
+        <div class="other-cities-list" id="otherCitiesList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fare Table Modal -->
+<div class="modal-overlay" id="fareModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">運賃テーブル</div>
+      <button class="modal-close" onclick="closeFareModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-hint">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        運賃欄に金額を入力すると自動で覚えていきます。次から同じ区間は自動入力されます。
+      </div>
+
+      <!-- 新規/編集 -->
+      <div class="fare-add-row">
+        <input type="text" id="fareAddFrom" placeholder="出発駅" class="input">
+        <span class="fare-arrow">→</span>
+        <input type="text" id="fareAddTo" placeholder="到着駅" class="input">
+        <input type="number" id="fareAddAmount" placeholder="運賃" class="input" style="max-width:110px">
+        <button class="btn btn-primary" onclick="addFareManual()">追加</button>
+      </div>
+
+      <!-- 検索 -->
+      <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
+        <input type="text" id="fareSearch" placeholder="駅名で絞り込み" class="input" style="flex:1" oninput="renderFareTableModal()">
+        <span class="counter" id="fareTableCount">0 件</span>
+      </div>
+
+      <!-- リスト -->
+      <div class="fare-list" id="fareList"></div>
+
+      <!-- インポート/エクスポート -->
+      <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="if(confirm('運賃テーブルをすべて削除しますか？この操作は取り消せません')){localStorage.removeItem(FARE_STORAGE_KEY);renderFareTableModal();showToast('テーブルをクリアしました');}">
+          すべて削除
+        </button>
+        <input type="file" id="fareImportFile" accept=".xlsx,.xls" style="display:none" onchange="importFareXlsx(event)">
+        <button class="btn" onclick="document.getElementById('fareImportFile').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          xlsx読み込み
+        </button>
+        <button class="btn" onclick="exportFareXlsx()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          xlsx書き出し
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Template Save Modal -->
+<div class="modal-overlay" id="tplSaveModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">テンプレートとして保存</div>
+      <button class="modal-close" onclick="closeTplSaveModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tpl-save-section">
+        <label>テンプレート名</label>
+        <input type="text" id="tplNameInput" class="input" placeholder="例：いつもの東京出張">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;color:var(--text-2);font-weight:500;margin-bottom:8px;">
+          連泊で繰り返す経路にチェック
+        </label>
+        <div class="modal-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          例：「ホテル→渋谷」「渋谷→ホテル」にチェックを入れると、呼び出し時に連泊数分繰り返されます
+        </div>
+        <div class="tpl-route-list" id="tplRouteList"></div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeTplSaveModal()">キャンセル</button>
+        <button class="btn btn-primary" onclick="confirmSaveTemplate()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Station List Modal (大阪・福岡・宮崎用) -->
+<div class="modal-overlay" id="stationListModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <div class="modal-title" id="stationListTitle">駅を選択</div>
+      <button class="modal-close" onclick="closeStationList()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-hint">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        タップで駅名を入力欄に反映します
+      </div>
+      <div class="station-list-grid" id="stationListContent"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="icon-train" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="3" width="14" height="15" rx="3"/>
+      <line x1="5" y1="11" x2="19" y2="11"/>
+      <rect x="7" y="5.5" width="10" height="3.5" rx="0.5" fill="currentColor" opacity="0.25" stroke="none"/>
+      <circle cx="9" cy="14.5" r="0.9" fill="currentColor" stroke="none"/>
+      <circle cx="15" cy="14.5" r="0.9" fill="currentColor" stroke="none"/>
+      <line x1="8" y1="18" x2="7" y2="20.5"/>
+      <line x1="16" y1="18" x2="17" y2="20.5"/>
+    </symbol>
+    <symbol id="icon-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="3" width="16" height="14" rx="2.5"/>
+      <line x1="4" y1="11" x2="20" y2="11"/>
+      <rect x="6" y="5.5" width="5" height="3.5" rx="0.5" fill="currentColor" opacity="0.25" stroke="none"/>
+      <rect x="13" y="5.5" width="5" height="3.5" rx="0.5" fill="currentColor" opacity="0.25" stroke="none"/>
+      <circle cx="8" cy="14" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="16" cy="14" r="1" fill="currentColor" stroke="none"/>
+      <line x1="7.5" y1="17" x2="7.5" y2="20"/>
+      <line x1="16.5" y1="17" x2="16.5" y2="20"/>
+    </symbol>
+    <symbol id="icon-other" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="7" cy="17" r="2"/>
+      <circle cx="17" cy="17" r="2"/>
+      <path d="M5 17H3v-3l2-5h11l3 5v3h-2"/>
+      <line x1="9" y1="17" x2="15" y2="17"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+// ============================================================
+// Tokyo Stations
+// ============================================================
+const TOKYO_STATIONS = [
+  { name: '渋谷', lat: 35.6580, lng: 139.7016, type: 'terminal' },
+  { name: '原宿', lat: 35.6702, lng: 139.7027, type: 'yamanote' },
+  { name: '代々木', lat: 35.6830, lng: 139.7020, type: 'yamanote' },
+  { name: '新宿', lat: 35.6896, lng: 139.7006, type: 'terminal' },
+  { name: '池袋', lat: 35.7295, lng: 139.7110, type: 'terminal' },
+  { name: '上野', lat: 35.7141, lng: 139.7774, type: 'terminal' },
+  { name: '秋葉原', lat: 35.6984, lng: 139.7731, type: 'yamanote' },
+  { name: '東京', lat: 35.6812, lng: 139.7671, type: 'terminal' },
+  { name: '有楽町', lat: 35.6749, lng: 139.7631, type: 'yamanote' },
+  { name: '新橋', lat: 35.6657, lng: 139.7583, type: 'yamanote' },
+  { name: '品川', lat: 35.6285, lng: 139.7387, type: 'terminal' },
+  { name: '五反田', lat: 35.6260, lng: 139.7234, type: 'yamanote' },
+  { name: '目黒', lat: 35.6339, lng: 139.7156, type: 'yamanote' },
+  { name: '恵比寿', lat: 35.6467, lng: 139.7100, type: 'yamanote' },
+  { name: '六本木', lat: 35.6627, lng: 139.7314, type: 'terminal' },
+  { name: '大手町', lat: 35.6857, lng: 139.7649, type: 'terminal' },
+  { name: '新横浜', lat: 35.5072, lng: 139.6171, type: 'terminal' },
+  { name: '羽田空港', lat: 35.5494, lng: 139.7798, type: 'airport' },
+  { name: '成田空港', lat: 35.7720, lng: 140.3929, type: 'airport' },
+];
+
+// ============================================================
+// Fare Table (学習型・localStorageに保存)
+// 初期状態は空。ユーザーが入力した運賃を覚えていきます。
+// ============================================================
+const FARE_STORAGE_KEY = 'fareTableV1';
+
+function loadFareTable() {
+  try { return JSON.parse(localStorage.getItem(FARE_STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveFareTable(table) {
+  localStorage.setItem(FARE_STORAGE_KEY, JSON.stringify(table));
+}
+
+function fareKey(a, b) {
+  const x = normalizePlace(a), y = normalizePlace(b);
+  if (!x || !y) return null;
+  if (x === y) return null;
+  return x < y ? `${x}|${y}` : `${y}|${x}`;
+}
+
+function lookupFare(from, to) {
+  const k = fareKey(from, to);
+  if (!k) return null;
+  const table = loadFareTable();
+  return table[k] ?? null;
+}
+
+// ユーザーが入力した運賃を学習
+function learnFare(from, to, fare) {
+  const k = fareKey(from, to);
+  if (!k) return;
+  const f = parseInt(fare);
+  if (!f || f <= 0) return;
+  const table = loadFareTable();
+  table[k] = { fare: f, updatedAt: new Date().toISOString() };
+  saveFareTable(table);
+}
+// 学習エントリの削除
+function forgetFare(key) {
+  const table = loadFareTable();
+  delete table[key];
+  saveFareTable(table);
+}
+// 互換ヘルパ: lookupFareは数値かオブジェクトかを返すので、整数だけ取得
+function lookupFareValue(from, to) {
+  const v = lookupFare(from, to);
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'object' && v.fare !== undefined) return v.fare;
+  return null;
+}
+
+// ============================================================
+// Projection
+// ============================================================
+const MAP_CENTER = { lat: 35.6580, lng: 139.7016 };
+const MAP_HALF_DEG_LNG = 0.42;
+const MAP_HALF_DEG_LAT = 0.32;
+const MAP_SIZE = 600;
+function projectStation(lat, lng) {
+  const x = MAP_SIZE / 2 + ((lng - MAP_CENTER.lng) / MAP_HALF_DEG_LNG) * (MAP_SIZE / 2);
+  const y = MAP_SIZE / 2 - ((lat - MAP_CENTER.lat) / MAP_HALF_DEG_LAT) * (MAP_SIZE / 2);
+  return { x, y };
+}
+
+// ============================================================
+// State
+// ============================================================
+let destinations = [];
+let routesByCity = {};
+let currentTripId = null;
+let mapTargetCallback = null;
+
+function init() {
+  const now = new Date();
+  document.getElementById('currentDate').textContent =
+    now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
+  const today = now.toISOString().split('T')[0];
+  document.getElementById('startDate').value = today;
+  document.getElementById('endDate').value = today;
+  renderDestinations();
+  renderCitySections();
+  renderSavedTrips();
+  renderTemplates();
+  renderMap();
+}
+
+function toggleCity(city) {
+  // 既に追加されている都市ならすべて削除（複数追加されてる場合は全削除）
+  const existing = destinations.some(d => d.city === city);
+  if (existing) {
+    destinations = destinations.filter(d => d.city !== city);
+    delete routesByCity[city];
+  } else {
+    // 新規追加
+    destinations.push({ city, detail: '' });
+    if (!routesByCity[city]) routesByCity[city] = [];
+    if (routesByCity[city].length === 0) {
+      routesByCity[city].push(emptyRoute());
+      routesByCity[city].push(emptyRoute());
+    }
+  }
+  renderDestinations();
+  renderCitySections();
+  updateSummary();
+}
+
+function addOtherCity() {
+  const name = prompt('出張先を入力してください\n（例：「名古屋」「札幌」「仙台」など）');
+  if (name === null) return;
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  destinations.push({ city: trimmed, detail: '' });
+  if (!routesByCity[trimmed]) {
+    routesByCity[trimmed] = [emptyRoute(), emptyRoute()];
+  }
+  renderDestinations();
+  renderCitySections();
+}
+
+function updateDestDetail(idx, value) {
+  if (destinations[idx]) {
+    destinations[idx].detail = value;
+    // 入力中は再描画しない（フォーカス維持のため）
+    // セクションヘッダーの詳細表示だけ軽く更新
+    const sec = document.querySelector(`.city-section[data-city="${CSS.escape(destinations[idx].city)}"]`);
+    if (sec) {
+      const detailEl = sec.querySelector('.city-detail');
+      const allDetails = destinations.filter(d => d.city === destinations[idx].city).map(d => d.detail).filter(x => x);
+      if (detailEl) {
+        detailEl.textContent = allDetails.join(' / ');
+      }
+    }
+  }
+}
+
+function removeDestination(idx) {
+  const removed = destinations[idx];
+  destinations.splice(idx, 1);
+  const stillHasCity = destinations.some(d => d.city === removed.city);
+  if (!stillHasCity) delete routesByCity[removed.city];
+  renderDestinations();
+  renderCitySections();
+  updateSummary();
+}
+
+function renderDestinations() {
+  // ボタンの選択状態を更新
+  document.querySelectorAll('.city-btn[data-city]').forEach(btn => {
+    const city = btn.getAttribute('data-city');
+    const selected = destinations.some(d => d.city === city);
+    btn.classList.toggle('selected', selected);
+  });
+
+  // 選択中の出張先の詳細入力欄を表示
+  const container = document.getElementById('destSelected');
+  if (destinations.length === 0) {
+    container.classList.remove('show');
+    container.innerHTML = '';
+    return;
+  }
+  container.classList.add('show');
+  container.innerHTML = destinations.map((d, i) => {
+    const cityClass = d.city === '東京' ? 'tokyo' :
+                      d.city === '大阪' ? 'osaka' :
+                      d.city === '福岡' ? 'fukuoka' :
+                      d.city === '宮崎' ? 'miyazaki' : 'other';
+    return `
+      <div class="dest-row-item">
+        <span class="dest-row-city ${cityClass}">
+          <span class="city-dot"></span>${escapeHtml(d.city)}
+        </span>
+        <input type="text" placeholder="詳細（ホテル名・支店など 任意）" value="${escapeHtml(d.detail || '')}"
+               oninput="updateDestDetail(${i}, this.value)">
+        <button class="dest-row-remove" onclick="removeDestination(${i})" title="削除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function emptyRoute() {
+  return { id: Date.now() + Math.random(), from: '', to: '', fare: '', isPrivate: false, mode: 'train', autoFare: false, roundtrip: false, count: 1 };
+}
+function addRoute(city) {
+  if (!routesByCity[city]) routesByCity[city] = [];
+  routesByCity[city].push(emptyRoute());
+  renderCitySections();
+}
+function deleteRoute(city, id) {
+  if (!routesByCity[city]) return;
+  routesByCity[city] = routesByCity[city].filter(r => r.id !== id);
+  renderCitySections();
+  updateSummary();
+}
+function setType(city, id, isPrivate) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (r) { r.isPrivate = isPrivate; renderCitySections(); updateSummary(); }
+}
+function setMode(city, id, mode) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (r) {
+    r.mode = mode;
+    // 電車以外は自動運賃を解除
+    if (mode !== 'train') r.autoFare = false;
+    tryAutoFare(r);
+    renderCitySections();
+    updateSummary();
+  }
+}
+function toggleRoundtrip(city, id) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (!r) return;
+  r.roundtrip = !r.roundtrip;
+  renderCitySections();
+  updateSummary();
+}
+function updateRouteCount(city, id, value) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (!r) return;
+  let n = parseInt(value);
+  if (isNaN(n) || n < 1) n = 1;
+  if (n > 99) n = 99;
+  r.count = n;
+  // 回数の入力中なので再描画は最小限に。小計表示だけ更新
+  updateSummary();
+  // この行の小計バッジだけ更新
+  updateRouteSubtotalDisplay(city, id);
+}
+function updateRouteSubtotalDisplay(city, id) {
+  // 該当する.fare-multiplierのsubtotalを更新
+  const sections = document.querySelectorAll('.city-section');
+  sections.forEach(sec => {
+    if (sec.getAttribute('data-city') !== city) return;
+    const items = sec.querySelectorAll('.route-item');
+    const routes = routesByCity[city] || [];
+    items.forEach((item, idx) => {
+      const r = routes[idx];
+      if (!r || r.id !== id) return;
+      const sub = item.querySelector('.fare-subtotal');
+      const newLabel = getRouteSubtotalLabel(r);
+      if (sub && newLabel) {
+        sub.outerHTML = newLabel;
+      } else if (!sub && newLabel) {
+        const mul = item.querySelector('.fare-multiplier');
+        if (mul) mul.insertAdjacentHTML('beforeend', newLabel);
+      } else if (sub && !newLabel) {
+        sub.remove();
+      }
+    });
+  });
+}
+function getRouteSubtotalLabel(r) {
+  const base = parseInt(r.fare) || 0;
+  const multiplier = (r.roundtrip ? 2 : 1) * (r.count || 1);
+  if (multiplier <= 1) return ''; // 表示不要
+  const total = base * multiplier;
+  return `<span class="fare-subtotal multiplied">= <span class="yen">¥</span>${total.toLocaleString()}</span>`;
+}
+// 経路の実際の運賃額（往復×回数を反映）
+function getRouteAmount(r) {
+  const base = parseInt(r.fare) || 0;
+  const multiplier = (r.roundtrip ? 2 : 1) * (r.count || 1);
+  return base * multiplier;
+}
+function updateRoute(city, id, field, value) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (!r) return;
+  r[field] = value;
+  if (field === 'fare') {
+    // ユーザーが手動で運賃を変更したらautoFareフラグを解除
+    r.autoFare = false;
+    // 電車モードで両駅が入っていれば、その運賃を学習
+    if (r.mode === 'train' && r.from && r.to && value) {
+      learnFare(r.from, r.to, value);
+      renderFareTableModal(); // 開いていたら更新
+    }
+    updateSummary();
+  }
+  // from / to はテキスト入力中なので再描画しない（フォーカス維持のため）
+  // 自動運賃やチェックはonChangeReoute（blur時）で実行
+  if (field === 'from' || field === 'to') {
+    updateSummary();
+    runCheck();
+  }
+}
+
+// 駅名の入力が完了した時（フォーカス喪失時）に呼ぶ
+function onStationBlur(city, id) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (!r) return;
+  // 自動運賃チェック
+  const beforeFare = r.fare;
+  const beforeAuto = r.autoFare;
+  tryAutoFare(r);
+  // 運賃が変わった、またはautoバッジが変わった場合のみ再描画
+  if (r.fare !== beforeFare || r.autoFare !== beforeAuto) {
+    renderCitySections();
+    updateSummary();
+  }
+}
+
+// 電車かつ両駅がテーブルにある場合、運賃を自動入力
+function tryAutoFare(r) {
+  if (r.mode !== 'train') return;
+  if (!r.from || !r.to) return;
+  // 既にユーザーが手入力していたら上書きしない（autoFareフラグで判定）
+  if (r.fare && !r.autoFare) return;
+  const fare = lookupFareValue(r.from, r.to);
+  if (fare !== null) {
+    r.fare = String(fare);
+    r.autoFare = true;
+  } else {
+    if (r.autoFare) {
+      r.fare = '';
+      r.autoFare = false;
+    }
+  }
+}
+
+function openEkispert(city, id) {
+  const r = routesByCity[city]?.find(r => r.id === id);
+  if (!r || !r.from || !r.to) { showToast('出発駅と到着駅を入力してください'); return; }
+  // Google経由で確実に開く（駅すぱあとの直接URLは駅コードが必要なため）
+  const q = `${r.from} ${r.to} 運賃 駅すぱあと`;
+  const url = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  window.open(url, '_blank');
+}
+
+function getCityClass(city) {
+  return city === '東京' ? 'tokyo' :
+         city === '大阪' ? 'osaka' :
+         city === '福岡' ? 'fukuoka' :
+         city === '宮崎' ? 'miyazaki' : '';
+}
+function citiesInUse() {
+  const seen = new Set();
+  const ordered = [];
+  destinations.forEach(d => {
+    if (!seen.has(d.city)) { seen.add(d.city); ordered.push(d.city); }
+  });
+  return ordered;
+}
+function renderCitySections() {
+  const container = document.getElementById('citySections');
+  const cities = citiesInUse();
+  if (cities.length === 0) {
+    container.innerHTML = `<div class="empty">出張先を追加すると、ここに経路入力欄が表示されます</div>`;
+    updateSummary();
+    runCheck();
+    return;
+  }
+  container.innerHTML = cities.map(city => {
+    const routes = routesByCity[city] || [];
+    const details = destinations.filter(d => d.city === city).map(d => d.detail).filter(x => x);
+    const cityClass = getCityClass(city);
+    const cityBusinessTotal = routes.reduce((s, r) => s + (r.isPrivate ? 0 : getRouteAmount(r)), 0);
+    return `
+      <section class="city-section" data-city="${escapeHtml(city)}">
+        <div class="city-section-head">
+          <div class="city-name">
+            <span class="city-bracket">【</span>${escapeHtml(city)}<span class="city-bracket">】</span>
+            ${details.length ? `<span class="city-detail">${details.map(escapeHtml).join(' / ')}</span>` : ''}
+          </div>
+          <div class="city-tag ${cityClass}">${routes.length} 経路</div>
+          <div class="city-summary">業務 ¥${cityBusinessTotal.toLocaleString()}</div>
+        </div>
+        <div class="routes">
+          ${routes.map((r, idx) => renderRouteHTML(city, r, idx)).join('')}
+        </div>
+        <div class="add-row">
+          <button class="btn" onclick="addRoute('${escapeAttr(city)}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            経路を追加
+          </button>
+        </div>
+      </section>
+    `;
+  }).join('');
+  updateSummary();
+  runCheck();
+}
+
+function renderRouteHTML(city, route, idx) {
+  const modeClass = route.mode === 'train' ? 'train-mode' : route.mode === 'bus' ? 'bus-mode' : '';
+  const privateClass = route.isPrivate ? 'private' : '';
+  const fromPlaceholder = route.mode === 'bus' ? '出発バス停' : route.mode === 'train' ? '出発駅' : '出発地';
+  const toPlaceholder = route.mode === 'bus' ? '到着バス停' : route.mode === 'train' ? '到着駅' : '到着地';
+  const cityEsc = escapeAttr(city);
+  const showMapPin = city === '東京' || (city in CITY_STATIONS);
+  const fareAutoClass = route.autoFare ? 'auto' : '';
+  return `
+    <div class="route-item ${privateClass} ${modeClass}">
+      <div class="route-num">${String(idx + 1).padStart(2, '0')}</div>
+      <div class="from-field station-field">
+        <input type="text" class="station-input" placeholder="${fromPlaceholder}" value="${escapeHtml(route.from)}"
+               oninput="updateRoute('${cityEsc}', ${route.id}, 'from', this.value)"
+               onblur="onStationBlur('${cityEsc}', ${route.id})">
+        ${showMapPin ? `<button class="map-pin-btn ${route.from ? 'has-pin' : ''}" onclick="openMapFor('${cityEsc}', ${route.id}, 'from')" title="${city === '東京' ? '地図から選ぶ' : '駅リストから選ぶ'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </button>` : ''}
+      </div>
+      <div class="arrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+      <div class="to-field station-field">
+        <input type="text" class="station-input" placeholder="${toPlaceholder}" value="${escapeHtml(route.to)}"
+               oninput="updateRoute('${cityEsc}', ${route.id}, 'to', this.value)"
+               onblur="onStationBlur('${cityEsc}', ${route.id})">
+        ${showMapPin ? `<button class="map-pin-btn ${route.to ? 'has-pin' : ''}" onclick="openMapFor('${cityEsc}', ${route.id}, 'to')" title="${city === '東京' ? '地図から選ぶ' : '駅リストから選ぶ'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </button>` : ''}
+      </div>
+      <div class="fare-field">
+        <div class="fare-wrap ${fareAutoClass}">
+          <input type="number" class="fare-input" placeholder="0" value="${route.fare}"
+                 oninput="updateRoute('${cityEsc}', ${route.id}, 'fare', this.value)"
+                 title="${route.autoFare ? '自動入力された運賃（片道）です' : '片道運賃を入力'}">
+        </div>
+        <div class="fare-multiplier">
+          <button class="rt-btn ${route.roundtrip ? 'active' : ''}"
+                  onclick="toggleRoundtrip('${cityEsc}', ${route.id})"
+                  title="往復にすると運賃×2で計算">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            往復
+          </button>
+          <div class="count-input-wrap">
+            <span class="count-x">×</span>
+            <input type="number" class="count-input" min="1" max="99" value="${route.count || 1}"
+                   oninput="updateRouteCount('${cityEsc}', ${route.id}, this.value)"
+                   title="回数（連泊数など）">
+          </div>
+          ${getRouteSubtotalLabel(route)}
+        </div>
+      </div>
+      <div class="mode-field">
+        <div class="mode-segmented">
+          <button class="${route.mode === 'train' ? 'active train' : ''}" onclick="setMode('${cityEsc}', ${route.id}, 'train')" title="電車">
+            <svg><use href="#icon-train"/></svg>
+          </button>
+          <button class="${route.mode === 'bus' ? 'active bus' : ''}" onclick="setMode('${cityEsc}', ${route.id}, 'bus')" title="バス">
+            <svg><use href="#icon-bus"/></svg>
+          </button>
+          <button class="${route.mode === 'other' ? 'active other' : ''}" onclick="setMode('${cityEsc}', ${route.id}, 'other')" title="その他">
+            <svg><use href="#icon-other"/></svg>
+          </button>
+        </div>
+        <div style="margin-top:6px">
+          <div class="segmented">
+            <button class="${!route.isPrivate ? 'active' : ''}" onclick="setType('${cityEsc}', ${route.id}, false)">業務</button>
+            <button class="${route.isPrivate ? 'active private-active' : ''}" onclick="setType('${cityEsc}', ${route.id}, true)">私用</button>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn search-btn" onclick="openEkispert('${cityEsc}', ${route.id})" title="運賃をWeb検索する">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="icon-btn delete-btn" onclick="deleteRoute('${cityEsc}', ${route.id})" title="削除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+    </div>
+  `;
+}
+
+function updateSummary() {
+  let business = 0, privateSum = 0;
+  Object.values(routesByCity).forEach(routes => {
+    routes.forEach(r => {
+      const fare = getRouteAmount(r);
+      if (r.isPrivate) privateSum += fare; else business += fare;
+    });
+  });
+  document.getElementById('businessTotal').textContent = business.toLocaleString();
+  document.getElementById('privateTotal').textContent = privateSum.toLocaleString();
+  document.getElementById('grandTotal').textContent = (business + privateSum).toLocaleString();
+  document.querySelectorAll('.city-section').forEach(sec => {
+    const city = sec.getAttribute('data-city');
+    const routes = routesByCity[city] || [];
+    const t = routes.reduce((s, r) => s + (r.isPrivate ? 0 : getRouteAmount(r)), 0);
+    const sumEl = sec.querySelector('.city-summary');
+    if (sumEl) sumEl.textContent = `業務 ¥${t.toLocaleString()}`;
+  });
+}
+
+function normalizePlace(s) {
+  if (!s) return '';
+  return s.trim().replace(/[\s　]+/g, '').replace(/駅$/, '');
+}
+function runCheck() {
+  const panel = document.getElementById('checkPanel');
+  const header = document.getElementById('checkHeader');
+  const list = document.getElementById('checkList');
+  const cities = citiesInUse();
+  if (cities.length === 0) { panel.style.display = 'none'; return; }
+  const issues = [];
+  cities.forEach(city => {
+    const routes = (routesByCity[city] || []).filter(r => r.from || r.to);
+    if (routes.length === 0) return;
+    for (let i = 1; i < routes.length; i++) {
+      const prev = routes[i - 1];
+      const curr = routes[i];
+      if (!prev.to || !curr.from) continue;
+      // 往復の場合は終点が出発駅に戻る
+      const prevEnd = prev.roundtrip ? prev.from : prev.to;
+      const prevEndNorm = normalizePlace(prevEnd);
+      const currFrom = normalizePlace(curr.from);
+      if (prevEndNorm !== currFrom) {
+        const prevEndLabel = prev.roundtrip ? `${prev.from}（往復で戻る）` : prev.to;
+        issues.push({
+          msg: `【${city}】経路 ${i} の到着「${prevEndLabel}」と経路 ${i + 1} の出発「${curr.from}」がつながっていません`,
+          hint: `${prevEndLabel} から ${curr.from} への移動が抜けている可能性`
+        });
+      }
+    }
+    routes.forEach((r, idx) => {
+      if ((r.from && r.to) && !r.fare) {
+        issues.push({
+          msg: `【${city}】経路 ${idx + 1}（${r.from} → ${r.to}）の運賃が未入力です`,
+          hint: '運賃を入力してください'
+        });
+      }
+    });
+  });
+  panel.style.display = 'block';
+  if (issues.length === 0) {
+    header.className = 'check-header ok';
+    header.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      漏れチェック：問題なし
+    `;
+    list.innerHTML = `
+      <div class="check-item ok">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <div class="check-item-msg">すべての経路がつながっていて、運賃も入力されています。</div>
+      </div>
+    `;
+  } else {
+    header.className = 'check-header warn';
+    header.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      漏れチェック：${issues.length}件の確認事項
+    `;
+    list.innerHTML = issues.map(i => `
+      <div class="check-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div class="check-item-msg">
+          <strong>${escapeHtml(i.msg)}</strong>
+          <small>${escapeHtml(i.hint)}</small>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ============================================================
+// Map (路線図風)
+// ============================================================
+// 地理座標ではなく、見やすさ優先で配置したグリッド座標
+// viewBox: 800 x 600
+const STATION_LAYOUT = {
+  // 山手線ループ - 中央に配置
+  '池袋':     { x: 290, y: 100, label: 'top' },
+  '上野':     { x: 520, y: 150, label: 'top' },
+  '秋葉原':   { x: 540, y: 215, label: 'right' },
+  '東京':     { x: 560, y: 290, label: 'right' },
+  '大手町':   { x: 510, y: 290, label: 'top' },
+  '有楽町':   { x: 560, y: 340, label: 'right' },
+  '新橋':     { x: 540, y: 395, label: 'right' },
+  '浜松町':   { x: 525, y: 425, label: 'right' },
+  '品川':     { x: 480, y: 460, label: 'right' },
+  '五反田':   { x: 390, y: 470, label: 'bottom' },
+  '目黒':     { x: 320, y: 460, label: 'bottom' },
+  '恵比寿':   { x: 250, y: 425, label: 'left' },
+  '渋谷':     { x: 215, y: 370, label: 'left' },
+  '原宿':     { x: 210, y: 305, label: 'left' },
+  '代々木':   { x: 220, y: 245, label: 'left' },
+  '新宿':     { x: 215, y: 175, label: 'left' },
+  // 山手線外側 - 銀座線エリア
+  '六本木':   { x: 380, y: 360, label: 'bottom' },
+  // 田園都市線（渋谷から南西へ）
+  '池尻大橋': { x: 140, y: 410, label: 'left' },
+  '三軒茶屋': { x: 75,  y: 440, label: 'left' },
+  // 京浜東北線（品川の南）
+  '大井町':   { x: 510, y: 515, label: 'right' },
+  // 新幹線方面（西側）
+  '新横浜':   { x: 90,  y: 555, label: 'bottom' },
+  // 空港
+  '羽田空港': { x: 700, y: 500, label: 'right' },
+  '成田空港': { x: 760, y: 100, label: 'right' },
+};
+
+// 路線定義（駅をつなぐ順序）
+const ROUTE_LINES = [
+  // 山手線 - ループ
+  {
+    name: 'yamanote',
+    stations: ['池袋','新宿','代々木','原宿','渋谷','恵比寿','目黒','五反田','品川','浜松町','新橋','有楽町','東京','秋葉原','上野','池袋'],
+    closed: true,
+  },
+  // 京浜東北線 - 上野-東京-品川-大井町 並走
+  {
+    name: 'keihintohoku',
+    stations: ['上野','秋葉原','東京','有楽町','新橋','浜松町','品川','大井町'],
+    offset: 8,
+  },
+  // 中央線快速 - 新宿-東京
+  {
+    name: 'chuo',
+    stations: ['新宿','東京'],
+    via: [{ x: 380, y: 180 }, { x: 470, y: 240 }],
+  },
+  // 銀座線 - 渋谷-六本木付近-新橋-東京-上野
+  {
+    name: 'metro-ginza',
+    stations: ['渋谷','六本木','新橋','東京','上野'],
+    via_per_segment: {
+      '渋谷|六本木': [{ x: 290, y: 360 }],
+      '六本木|新橋': [{ x: 460, y: 380 }],
+    },
+  },
+  // 日比谷線 - 目黒(中目黒)-六本木-秋葉原-上野
+  {
+    name: 'metro-hibiya',
+    stations: ['目黒','六本木','秋葉原','上野'],
+    via_per_segment: {
+      '目黒|六本木': [{ x: 360, y: 410 }],
+      '六本木|秋葉原': [{ x: 450, y: 290 }, { x: 510, y: 245 }],
+    },
+  },
+  // 東京モノレール - 浜松町-羽田
+  {
+    name: 'monorail',
+    stations: ['浜松町','羽田空港'],
+    via: [{ x: 590, y: 445 }, { x: 660, y: 475 }],
+  },
+  // 京急 - 品川-羽田
+  {
+    name: 'keikyu',
+    stations: ['品川','羽田空港'],
+    via: [{ x: 580, y: 490 }],
+  },
+  // 東海道新幹線 - 東京-品川-新横浜
+  {
+    name: 'tokaido',
+    stations: ['東京','品川','新横浜'],
+    via_per_segment: {
+      '品川|新横浜': [{ x: 300, y: 510 }, { x: 180, y: 550 }],
+    },
+  },
+  // 成田アクセス - 上野-成田空港
+  {
+    name: 'narita',
+    stations: ['上野','成田空港'],
+    via: [{ x: 620, y: 130 }, { x: 700, y: 110 }],
+  },
+  // 東急田園都市線 - 渋谷-池尻大橋-三軒茶屋
+  {
+    name: 'denentoshi',
+    stations: ['渋谷','池尻大橋','三軒茶屋'],
+  },
+];
+
+// 駅タイプ判定（ターミナル＝乗換多い駅）
+function getStationType(name) {
+  const terminals = ['東京','新宿','池袋','品川','上野','渋谷','新橋'];
+  const airports = ['羽田空港','成田空港'];
+  if (airports.includes(name)) return 'airport';
+  if (terminals.includes(name)) return 'terminal';
+  return 'normal';
+}
+
+// ラベル位置をオフセット計算
+function labelOffset(pos, isAirport, isTerminal) {
+  const extra = isAirport || isTerminal ? 16 : 14;
+  switch (pos) {
+    case 'top':    return { dx: 0,   dy: -extra, anchor: 'middle' };
+    case 'bottom': return { dx: 0,   dy: extra + 8, anchor: 'middle' };
+    case 'left':   return { dx: -extra - 2, dy: 4, anchor: 'end' };
+    case 'right':  return { dx: extra + 2,  dy: 4, anchor: 'start' };
+    default:       return { dx: 0,   dy: -extra, anchor: 'middle' };
+  }
+}
+
+function renderMap() {
+  const svg = document.getElementById('mapSvg');
+  if (!svg) return;
+  let html = '';
+
+  // Background
+  html += `<rect x="0" y="0" width="800" height="600" fill="#fafaf9"/>`;
+
+  // Subtle grid (very faint)
+  html += `<g class="map-bg-grid">`;
+  for (let x = 0; x <= 800; x += 50) {
+    html += `<line x1="${x}" y1="0" x2="${x}" y2="600"/>`;
+  }
+  for (let y = 0; y <= 600; y += 50) {
+    html += `<line x1="0" y1="${y}" x2="800" y2="${y}"/>`;
+  }
+  html += `</g>`;
+
+  // Route lines
+  ROUTE_LINES.forEach(route => {
+    const pathD = buildRoutePath(route);
+    if (!pathD) return;
+    html += `<path class="route-line ${route.name}" d="${pathD}"/>`;
+  });
+
+  // Stations
+  Object.entries(STATION_LAYOUT).forEach(([name, pos]) => {
+    const type = getStationType(name);
+    const isAirport = type === 'airport';
+    const isTerminal = type === 'terminal';
+    const typeClass = isAirport ? 'airport' : (isTerminal ? 'terminal' : '');
+    const dotR = isAirport || isTerminal ? 11 : 8;
+    const dotInnerR = isAirport || isTerminal ? 4 : 3;
+    const lbl = labelOffset(pos.label, isAirport, isTerminal);
+    const labelClass = isAirport ? 'airport' : (isTerminal ? 'terminal' : '');
+    html += `
+      <g class="map-station ${typeClass}" onclick="selectStation('${escapeAttr(name)}')">
+        <!-- Large invisible hit area for easier tap -->
+        <circle class="station-hitarea" cx="${pos.x}" cy="${pos.y}" r="22"/>
+        <circle class="station-dot-outer" cx="${pos.x}" cy="${pos.y}" r="${dotR}"/>
+        <circle class="station-dot-inner" cx="${pos.x}" cy="${pos.y}" r="${dotInnerR}"/>
+        <text class="station-label ${labelClass}"
+              x="${pos.x + lbl.dx}" y="${pos.y + lbl.dy}"
+              text-anchor="${lbl.anchor}">${name}</text>
+      </g>
+    `;
+  });
+
+  svg.innerHTML = html;
+}
+
+function buildRoutePath(route) {
+  const stations = route.stations;
+  if (!stations || stations.length < 2) return null;
+  const points = [];
+  for (let i = 0; i < stations.length; i++) {
+    const s = stations[i];
+    const pos = STATION_LAYOUT[s];
+    if (!pos) return null;
+    points.push({ x: pos.x, y: pos.y });
+  }
+  // Build path including 'via' waypoints
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const fromName = stations[i - 1];
+    const toName = stations[i];
+    const segKey = `${fromName}|${toName}`;
+    const segKeyRev = `${toName}|${fromName}`;
+    let vias = [];
+    if (route.via_per_segment) {
+      vias = route.via_per_segment[segKey] || route.via_per_segment[segKeyRev] || [];
+    } else if (route.via && i === 1 && points.length === 2) {
+      // Only use top-level 'via' for two-station routes
+      vias = route.via;
+    }
+    vias.forEach(v => {
+      d += ` L ${v.x} ${v.y}`;
+    });
+    d += ` L ${points[i].x} ${points[i].y}`;
+  }
+  return d;
+}
+
+// 都市別の主要駅リスト（東京は地図、他はボタンリスト）
+const CITY_STATIONS = {
+  '大阪': ['新大阪', '大阪', '梅田', '京橋', '天王寺', '難波', '心斎橋', '本町', '大阪空港(伊丹)', '関西空港'],
+  '福岡': ['博多', '天神', '福岡空港', '中洲川端', '大濠公園', '西新', '小倉', '門司港'],
+  '宮崎': ['宮崎', '宮崎空港', '南宮崎', '都城', '延岡'],
+};
+
+function openMapFor(city, routeId, field) {
+  mapTargetCallback = { city, routeId, field };
+  if (city === '東京') {
+    renderOtherCitiesInMap();
+    document.getElementById('mapModal').classList.add('show');
+  } else if (CITY_STATIONS[city]) {
+    // 駅リストモーダルを開く
+    renderStationListModal(city);
+    document.getElementById('stationListModal').classList.add('show');
+  } else {
+    showToast(`「${city}」の駅リストはまだ未対応です`);
+    mapTargetCallback = null;
+  }
+}
+
+// 地図モーダル内の他都市駅クイック選択を描画
+function renderOtherCitiesInMap() {
+  const container = document.getElementById('otherCitiesList');
+  if (!container) return;
+  const cityClassMap = { '大阪': 'osaka', '福岡': 'fukuoka', '宮崎': 'miyazaki' };
+  let html = '';
+  Object.entries(CITY_STATIONS).forEach(([city, stations]) => {
+    const cls = cityClassMap[city] || '';
+    html += `
+      <div class="other-city-group">
+        <span class="other-city-label ${cls}"><span class="city-dot"></span>${escapeHtml(city)}</span>
+        <div class="other-city-buttons">
+          ${stations.map(s => `<button class="other-city-pill" onclick="selectStationFromMap('${escapeAttr(s)}')">${escapeHtml(s)}</button>`).join('')}
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+// 地図モーダル内の他都市駅から選択（地図モーダル経由でも呼ばれる）
+function selectStationFromMap(name) {
+  if (!mapTargetCallback) return;
+  const { city, routeId, field } = mapTargetCallback;
+  const r = routesByCity[city]?.find(r => r.id === routeId);
+  if (r) {
+    r[field] = name;
+    tryAutoFare(r);
+    renderCitySections();
+    if (r.autoFare) {
+      showToast(`「${name}」を設定（運賃 ¥${r.fare} を自動入力）`);
+    } else {
+      showToast(`「${name}」を設定しました`);
+    }
+  }
+  closeMap();
+}
+function closeMap() {
+  document.getElementById('mapModal').classList.remove('show');
+  mapTargetCallback = null;
+}
+function closeStationList() {
+  document.getElementById('stationListModal').classList.remove('show');
+  mapTargetCallback = null;
+}
+function renderStationListModal(city) {
+  document.getElementById('stationListTitle').textContent = `${city} – 駅を選択`;
+  const container = document.getElementById('stationListContent');
+  const stations = CITY_STATIONS[city] || [];
+  if (stations.length === 0) {
+    container.innerHTML = '<div class="empty">駅リストがありません</div>';
+    return;
+  }
+  container.innerHTML = stations.map(name => `
+    <button class="station-pick-btn" onclick="selectStationFromList('${escapeAttr(name)}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>
+      ${escapeHtml(name)}
+    </button>
+  `).join('');
+}
+function selectStationFromList(name) {
+  if (!mapTargetCallback) return;
+  const { city, routeId, field } = mapTargetCallback;
+  const r = routesByCity[city]?.find(r => r.id === routeId);
+  if (r) {
+    r[field] = name;
+    tryAutoFare(r);
+    renderCitySections();
+    if (r.autoFare) {
+      showToast(`「${name}」を設定（運賃 ¥${r.fare} を自動入力）`);
+    } else {
+      showToast(`「${name}」を設定しました`);
+    }
+  }
+  closeStationList();
+}
+function selectStation(name) {
+  if (!mapTargetCallback) return;
+  const { city, routeId, field } = mapTargetCallback;
+  const r = routesByCity[city]?.find(r => r.id === routeId);
+  if (r) {
+    r[field] = name;
+    tryAutoFare(r);
+    renderCitySections();
+    if (r.autoFare) {
+      showToast(`「${name}」を設定（運賃 ¥${r.fare} を自動入力）`);
+    } else {
+      showToast(`「${name}」を設定しました`);
+    }
+  }
+  closeMap();
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'mapModal') closeMap();
+  if (e.target.id === 'stationListModal') closeStationList();
+});
+
+// ============================================================
+// Save / Load
+// ============================================================
+function saveTrip() {
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  if (destinations.length === 0) { showToast('出張先を1つ以上追加してください'); return; }
+  const name = document.getElementById('tripName').value.trim() ||
+    destinations.map(d => d.city + (d.detail ? `(${d.detail})` : '')).join(' / ');
+  const trip = {
+    id: currentTripId || (Date.now() + ''),
+    name, startDate, endDate,
+    destinations: [...destinations],
+    routesByCity: JSON.parse(JSON.stringify(routesByCity)),
+    savedAt: new Date().toISOString()
+  };
+  const saved = getSavedTrips();
+  const existingIdx = saved.findIndex(t => t.id === trip.id);
+  if (existingIdx >= 0) saved[existingIdx] = trip; else saved.unshift(trip);
+  localStorage.setItem('businessTripsV2', JSON.stringify(saved));
+  currentTripId = trip.id;
+  renderSavedTrips();
+  showToast('保存しました');
+}
+function getSavedTrips() {
+  try { return JSON.parse(localStorage.getItem('businessTripsV2') || '[]'); }
+  catch { return []; }
+}
+function loadTrip(id) {
+  const trip = getSavedTrips().find(t => t.id === id);
+  if (!trip) return;
+  document.getElementById('tripName').value = trip.name || '';
+  document.getElementById('startDate').value = trip.startDate || '';
+  document.getElementById('endDate').value = trip.endDate || '';
+  destinations = trip.destinations ? [...trip.destinations] : [];
+  routesByCity = {};
+  if (trip.routesByCity) {
+    Object.entries(trip.routesByCity).forEach(([city, routes]) => {
+      routesByCity[city] = routes.map(r => ({
+        id: Date.now() + Math.random(),
+        from: r.from || '', to: r.to || '', fare: r.fare || '',
+        isPrivate: !!r.isPrivate, mode: r.mode || 'train',
+        autoFare: !!r.autoFare,
+        roundtrip: !!r.roundtrip, count: r.count || 1
+      }));
+    });
+  }
+  currentTripId = trip.id;
+  renderDestinations();
+  renderCitySections();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast('読み込みました');
+}
+function deleteTrip(id, event) {
+  event.stopPropagation();
+  if (!confirm('この出張データを削除しますか？')) return;
+  const saved = getSavedTrips().filter(t => t.id !== id);
+  localStorage.setItem('businessTripsV2', JSON.stringify(saved));
+  if (currentTripId === id) currentTripId = null;
+  renderSavedTrips();
+  showToast('削除しました');
+}
+function renameTrip(id, event) {
+  event.stopPropagation();
+  const saved = getSavedTrips();
+  const trip = saved.find(t => t.id === id);
+  if (!trip) return;
+  const newName = prompt('新しい名前を入力してください\n（例：「東京・セルリアン」「大阪・帝国ホテル」など）', trip.name || '');
+  if (newName === null) return; // キャンセル
+  const trimmed = newName.trim();
+  if (!trimmed) { showToast('名前を空にすることはできません'); return; }
+  trip.name = trimmed;
+  localStorage.setItem('businessTripsV2', JSON.stringify(saved));
+  // 現在編集中の出張ならタイトル欄にも反映
+  if (currentTripId === id) {
+    document.getElementById('tripName').value = trimmed;
+  }
+  renderSavedTrips();
+  showToast('名前を変更しました');
+}
+function renderSavedTrips() {
+  const container = document.getElementById('savedList');
+  const saved = getSavedTrips();
+  document.getElementById('savedCount').textContent = `${saved.length} 件`;
+  if (saved.length === 0) {
+    container.innerHTML = '<div class="empty">保存された出張はまだありません</div>';
+    return;
+  }
+  container.innerHTML = '<div class="saved-list">' + saved.map(trip => {
+    let total = 0, count = 0;
+    if (trip.routesByCity) {
+      Object.values(trip.routesByCity).forEach(routes => {
+        routes.forEach(r => {
+          count++;
+          if (!r.isPrivate) total += getRouteAmount(r);
+        });
+      });
+    }
+    const period = trip.startDate ?
+      (trip.startDate === trip.endDate ? trip.startDate : `${trip.startDate} → ${trip.endDate}`) : '';
+    const cityNames = (trip.destinations || []).map(d => d.city);
+    const uniqCities = [...new Set(cityNames)].join(' · ');
+    return `
+      <div class="saved-card" onclick="loadTrip('${trip.id}')">
+        <div class="saved-actions">
+          <button class="saved-action-btn" onclick="renameTrip('${trip.id}', event)" title="名前を変更">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="saved-action-btn saved-delete" onclick="deleteTrip('${trip.id}', event)" title="削除">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="saved-name">${escapeHtml(trip.name || '名称未設定')}</div>
+        <div class="saved-meta">${period} · ${uniqCities || '—'} · ${count} 経路</div>
+        <div class="saved-amount"><span class="yen">¥</span>${total.toLocaleString()}</div>
+      </div>
+    `;
+  }).join('') + '</div>';
+}
+
+// ============================================================
+// Templates
+// ============================================================
+const TEMPLATE_STORAGE_KEY = 'tripTemplatesV1';
+
+function getTemplates() {
+  try { return JSON.parse(localStorage.getItem(TEMPLATE_STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+function saveTemplates(arr) {
+  localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(arr));
+}
+
+// テンプレ保存：現在の経路を確認モーダルで開く
+let tplLoopFlags = {}; // city → [bool, bool, ...] ループ対象フラグ
+
+function saveAsTemplate() {
+  if (destinations.length === 0) { showToast('出張先を追加してください'); return; }
+  const hasAnyRoute = Object.values(routesByCity).some(rs => rs.some(r => r.from || r.to));
+  if (!hasAnyRoute) { showToast('経路を1つ以上入力してください'); return; }
+
+  // ループフラグを初期化
+  tplLoopFlags = {};
+  Object.entries(routesByCity).forEach(([city, routes]) => {
+    tplLoopFlags[city] = routes.map(() => false);
+  });
+
+  document.getElementById('tplNameInput').value =
+    document.getElementById('tripName').value.trim() ||
+    destinations.map(d => d.city).join(' / ') + ' テンプレ';
+  renderTplSaveList();
+  document.getElementById('tplSaveModal').classList.add('show');
+}
+function closeTplSaveModal() {
+  document.getElementById('tplSaveModal').classList.remove('show');
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'tplSaveModal') closeTplSaveModal();
+});
+
+function renderTplSaveList() {
+  const container = document.getElementById('tplRouteList');
+  let html = '';
+  citiesInUse().forEach(city => {
+    const routes = routesByCity[city] || [];
+    if (routes.length === 0) return;
+    html += `<div style="font-size:12px;font-weight:600;color:var(--text-2);padding:6px 4px 4px;">${escapeHtml(city)}</div>`;
+    routes.forEach((r, idx) => {
+      if (!r.from && !r.to) return;
+      const isLoop = tplLoopFlags[city]?.[idx] || false;
+      html += `
+        <div class="tpl-route-row ${isLoop ? 'loop' : ''}">
+          <div class="row-num">${String(idx + 1).padStart(2, '0')}</div>
+          <input type="checkbox" ${isLoop ? 'checked' : ''}
+                 onchange="toggleTplLoop('${escapeAttr(city)}', ${idx})"
+                 title="連泊で繰り返す">
+          <div>${escapeHtml(r.from || '?')}</div>
+          <div class="arrow">${r.roundtrip ? '⇄' : '→'}</div>
+          <div>${escapeHtml(r.to || '?')}</div>
+          <div class="amt">¥${getRouteAmount(r).toLocaleString()}${(r.roundtrip || (r.count || 1) > 1) ? `<br><span style="font-size:9px;color:var(--text-3);font-weight:400">${r.roundtrip ? '往復' : ''}${(r.count || 1) > 1 ? '×' + r.count : ''}</span>` : ''}</div>
+        </div>
+      `;
+    });
+  });
+  container.innerHTML = html || '<div class="tpl-empty">経路が入力されていません</div>';
+}
+
+function toggleTplLoop(city, idx) {
+  if (!tplLoopFlags[city]) tplLoopFlags[city] = [];
+  tplLoopFlags[city][idx] = !tplLoopFlags[city][idx];
+  renderTplSaveList();
+}
+
+function confirmSaveTemplate() {
+  const name = document.getElementById('tplNameInput').value.trim();
+  if (!name) { showToast('テンプレート名を入力してください'); return; }
+
+  const template = {
+    id: Date.now() + '',
+    name,
+    destinations: JSON.parse(JSON.stringify(destinations)),
+    routesByCity: {},
+    loopFlags: {},
+    createdAt: new Date().toISOString(),
+  };
+  // routesから運賃などを保存（idは除外）
+  Object.entries(routesByCity).forEach(([city, routes]) => {
+    template.routesByCity[city] = routes.map(r => ({
+      from: r.from, to: r.to, fare: r.fare,
+      isPrivate: r.isPrivate, mode: r.mode || 'train', autoFare: r.autoFare,
+      roundtrip: !!r.roundtrip, count: r.count || 1
+    }));
+    template.loopFlags[city] = tplLoopFlags[city] ? [...tplLoopFlags[city]] : routes.map(() => false);
+  });
+
+  const templates = getTemplates();
+  templates.unshift(template);
+  saveTemplates(templates);
+  closeTplSaveModal();
+  renderTemplates();
+  showToast('テンプレートを保存しました');
+}
+
+function renderTemplates() {
+  const container = document.getElementById('templateList');
+  const templates = getTemplates();
+  if (templates.length === 0) {
+    container.innerHTML = '<div class="tpl-empty">テンプレートはまだありません。「現在の経路をテンプレ化」で作成できます。</div>';
+    return;
+  }
+  container.innerHTML = '<div class="template-list">' + templates.map(tpl => {
+    let routeCount = 0, loopCount = 0;
+    Object.entries(tpl.routesByCity || {}).forEach(([city, routes]) => {
+      routes.forEach((r, idx) => {
+        if (!r.from && !r.to) return;
+        routeCount++;
+        if (tpl.loopFlags?.[city]?.[idx]) loopCount++;
+      });
+    });
+    const cities = (tpl.destinations || []).map(d => d.city);
+    const uniqCities = [...new Set(cities)].join(' · ');
+    return `
+      <div class="template-card" onclick="useTemplate('${tpl.id}')">
+        <div class="tpl-actions">
+          <button onclick="renameTemplate('${tpl.id}', event)" title="名前を変更">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="delete-btn" onclick="deleteTemplate('${tpl.id}', event)" title="削除">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="tpl-name">${escapeHtml(tpl.name)}</div>
+        <div class="tpl-meta">${uniqCities || '—'} · ${routeCount} 経路</div>
+        ${loopCount > 0 ? `<span class="tpl-loop-info">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          連泊で${loopCount}経路をループ
+        </span>` : ''}
+      </div>
+    `;
+  }).join('') + '</div>';
+}
+
+function deleteTemplate(id, event) {
+  event.stopPropagation();
+  if (!confirm('このテンプレートを削除しますか？')) return;
+  const templates = getTemplates().filter(t => t.id !== id);
+  saveTemplates(templates);
+  renderTemplates();
+  showToast('削除しました');
+}
+
+function renameTemplate(id, event) {
+  event.stopPropagation();
+  const templates = getTemplates();
+  const tpl = templates.find(t => t.id === id);
+  if (!tpl) return;
+  const newName = prompt('新しい名前を入力してください', tpl.name);
+  if (newName === null) return;
+  const trimmed = newName.trim();
+  if (!trimmed) { showToast('名前を空にできません'); return; }
+  tpl.name = trimmed;
+  saveTemplates(templates);
+  renderTemplates();
+  showToast('名前を変更しました');
+}
+
+// テンプレートを呼び出して経路を展開
+function useTemplate(id) {
+  const tpl = getTemplates().find(t => t.id === id);
+  if (!tpl) return;
+
+  // ループが設定されている都市があるか確認
+  const cityWithLoop = Object.entries(tpl.loopFlags || {}).find(([city, flags]) => flags.some(f => f));
+  let nights = 0;
+  if (cityWithLoop) {
+    const ans = prompt(
+      `「${tpl.name}」を呼び出します。\n\n` +
+      `連泊数（ホテル滞在の夜数）を入力してください。\n` +
+      `例：2泊3日なら「2」、3泊4日なら「3」`,
+      '1'
+    );
+    if (ans === null) return; // キャンセル
+    nights = parseInt(ans);
+    if (isNaN(nights) || nights < 0) { showToast('数値を入力してください'); return; }
+  }
+
+  // 経路を展開
+  destinations = JSON.parse(JSON.stringify(tpl.destinations || []));
+  routesByCity = {};
+
+  Object.entries(tpl.routesByCity || {}).forEach(([city, routes]) => {
+    const flags = tpl.loopFlags?.[city] || [];
+    const expanded = [];
+
+    // ループ区間を見つける（連続するtrueを1つのグループとして扱う）
+    let i = 0;
+    while (i < routes.length) {
+      if (flags[i]) {
+        // ループ開始：連続するtrueをグループ化
+        const loopGroup = [];
+        let j = i;
+        while (j < routes.length && flags[j]) {
+          loopGroup.push(routes[j]);
+          j++;
+        }
+        // 連泊数だけループグループを繰り返す
+        for (let n = 0; n < nights; n++) {
+          loopGroup.forEach(r => {
+            expanded.push({
+              id: Date.now() + Math.random(),
+              from: r.from, to: r.to, fare: r.fare,
+              isPrivate: !!r.isPrivate, mode: r.mode || 'train', autoFare: !!r.autoFare,
+              roundtrip: !!r.roundtrip, count: r.count || 1
+            });
+          });
+        }
+        i = j;
+      } else {
+        // 通常区間
+        expanded.push({
+          id: Date.now() + Math.random(),
+          from: routes[i].from, to: routes[i].to, fare: routes[i].fare,
+          isPrivate: !!routes[i].isPrivate, mode: routes[i].mode || 'train', autoFare: !!routes[i].autoFare,
+          roundtrip: !!routes[i].roundtrip, count: routes[i].count || 1
+        });
+        i++;
+      }
+    }
+    routesByCity[city] = expanded;
+  });
+
+  // 日付や名前は新規セッションとして初期化
+  currentTripId = null;
+  document.getElementById('tripName').value = tpl.name;
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('startDate').value = today;
+  // 連泊数 + 1日を終了日にする（最低1日）
+  const endDateObj = new Date();
+  endDateObj.setDate(endDateObj.getDate() + Math.max(nights, 0));
+  document.getElementById('endDate').value = endDateObj.toISOString().split('T')[0];
+
+  renderDestinations();
+  renderCitySections();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`テンプレを展開しました（${nights}泊分）`);
+}
+
+// ============================================================
+// Copy / Export
+// ============================================================
+function copyToClipboard() {
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  const titleInput = document.getElementById('tripName').value.trim();
+  const destStr = destinations.map(d => d.city + (d.detail ? `(${d.detail})` : '')).join(' / ');
+  let text = `【${titleInput || destStr || '出張交通費'}】\n`;
+  if (startDate) text += `期間: ${startDate}${startDate !== endDate ? ' → ' + endDate : ''}\n`;
+  if (destStr) text += `出張先: ${destStr}\n`;
+  text += '─────────────\n';
+  let businessTotal = 0, privateTotal = 0;
+  citiesInUse().forEach(city => {
+    const routes = routesByCity[city] || [];
+    if (routes.length === 0) return;
+    text += `\n【${city}】\n`;
+    routes.forEach((r, i) => {
+      if (!r.from && !r.to && !r.fare) return;
+      const base = parseInt(r.fare) || 0;
+      const amount = getRouteAmount(r);
+      const typeMark = r.isPrivate ? '［私用］' : '［業務］';
+      const modeMark = r.mode === 'bus' ? '🚌' : r.mode === 'other' ? '🚗' : '🚆';
+      const rtMark = r.roundtrip ? '⇄' : '→';
+      const multiplierStr = (r.roundtrip || (r.count || 1) > 1)
+        ? `  ¥${base.toLocaleString()}${r.roundtrip ? '×往復' : ''}${(r.count || 1) > 1 ? '×' + r.count : ''} = ¥${amount.toLocaleString()}`
+        : `  ¥${amount.toLocaleString()}`;
+      text += `  ${i + 1}. ${typeMark}${modeMark} ${r.from || '?'} ${rtMark} ${r.to || '?'}${multiplierStr}\n`;
+      if (r.isPrivate) privateTotal += amount; else businessTotal += amount;
+    });
+  });
+  text += '─────────────\n';
+  text += `業務合計（精算対象）: ¥${businessTotal.toLocaleString()}\n`;
+  text += `私用合計: ¥${privateTotal.toLocaleString()}\n`;
+  text += `総合計: ¥${(businessTotal + privateTotal).toLocaleString()}\n`;
+  navigator.clipboard.writeText(text).then(() => showToast('コピーしました'))
+    .catch(() => showToast('コピーに失敗しました'));
+}
+
+function exportXlsx() {
+  if (destinations.length === 0) { showToast('出張先を追加してください'); return; }
+  const wb = XLSX.utils.book_new();
+
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  const titleInput = document.getElementById('tripName').value.trim();
+  const destStr = destinations.map(d => d.city + (d.detail ? `(${d.detail})` : '')).join(' / ');
+  const period = startDate ? (startDate === endDate ? startDate : `${startDate} 〜 ${endDate}`) : '';
+
+  // === 概要シート ===
+  const summaryRows = [
+    ['出張交通費精算書'],
+    [],
+    ['出張名', titleInput || '—'],
+    ['出張先', destStr],
+    ['期間', period],
+    [],
+    ['区分', '金額'],
+  ];
+  let businessTotal = 0, privateTotal = 0;
+  citiesInUse().forEach(city => {
+    const routes = routesByCity[city] || [];
+    routes.forEach(r => {
+      const fare = getRouteAmount(r);
+      if (r.isPrivate) privateTotal += fare; else businessTotal += fare;
+    });
+  });
+  summaryRows.push(['業務（精算対象）', businessTotal]);
+  summaryRows.push(['私用', privateTotal]);
+  summaryRows.push(['総合計', businessTotal + privateTotal]);
+  summaryRows.push([]);
+  summaryRows.push(['出張先別小計']);
+  summaryRows.push(['都市', '業務', '私用', '合計']);
+  citiesInUse().forEach(city => {
+    const routes = routesByCity[city] || [];
+    let b = 0, p = 0;
+    routes.forEach(r => {
+      const fare = getRouteAmount(r);
+      if (r.isPrivate) p += fare; else b += fare;
+    });
+    summaryRows.push([city, b, p, b + p]);
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(summaryRows);
+  // Column widths
+  ws1['!cols'] = [{ wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws1, '概要');
+
+  // === 明細シート ===
+  const detailHeader = ['No.', '都市', '出発', '到着', '交通手段', '区分', '片道(¥)', '往復', '回数', '小計(¥)', '備考'];
+  const detailRows = [detailHeader];
+  let no = 1;
+  citiesInUse().forEach(city => {
+    const routes = routesByCity[city] || [];
+    routes.forEach(r => {
+      if (!r.from && !r.to && !r.fare) return;
+      const modeJa = r.mode === 'bus' ? 'バス' : r.mode === 'other' ? 'その他' : '電車';
+      const typeJa = r.isPrivate ? '私用' : '業務';
+      const base = parseInt(r.fare) || 0;
+      const subtotal = getRouteAmount(r);
+      const note = r.autoFare ? '※運賃テーブルから自動入力' : '';
+      detailRows.push([no++, city, r.from, r.to, modeJa, typeJa, base,
+                       r.roundtrip ? '○' : '', r.count || 1, subtotal, note]);
+    });
+  });
+  detailRows.push([]);
+  detailRows.push(['', '', '', '', '', '', '', '', '業務合計', businessTotal, '']);
+  detailRows.push(['', '', '', '', '', '', '', '', '私用合計', privateTotal, '']);
+  detailRows.push(['', '', '', '', '', '', '', '', '総合計', businessTotal + privateTotal, '']);
+  const ws2 = XLSX.utils.aoa_to_sheet(detailRows);
+  ws2['!cols'] = [
+    { wch: 5 }, { wch: 8 }, { wch: 14 }, { wch: 14 },
+    { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 6 }, { wch: 6 }, { wch: 12 }, { wch: 26 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws2, '明細');
+
+  const filename = (titleInput || destinations.map(d => d.city).join('-') || '出張交通費')
+    + (startDate ? `_${startDate}` : '') + '.xlsx';
+  XLSX.writeFile(wb, filename);
+  showToast(`エクセルに書き出しました：${filename}`);
+}
+
+// ============================================================
+// Fare Table Management
+// ============================================================
+function openFareModal() {
+  document.getElementById('fareModal').classList.add('show');
+  document.getElementById('fareSearch').value = '';
+  renderFareTableModal();
+}
+function closeFareModal() {
+  document.getElementById('fareModal').classList.remove('show');
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'fareModal') closeFareModal();
+});
+
+function renderFareTableModal() {
+  const modal = document.getElementById('fareModal');
+  if (!modal || !modal.classList.contains('show')) return;
+  const table = loadFareTable();
+  const entries = Object.entries(table);
+  const searchQ = (document.getElementById('fareSearch')?.value || '').trim();
+
+  // Filter
+  let filtered = entries;
+  if (searchQ) {
+    const q = normalizePlace(searchQ);
+    filtered = entries.filter(([key]) => key.includes(q));
+  }
+
+  // Sort by from-name
+  filtered.sort((a, b) => a[0].localeCompare(b[0], 'ja'));
+
+  document.getElementById('fareTableCount').textContent = `${filtered.length} 件 / 全 ${entries.length} 件`;
+
+  const list = document.getElementById('fareList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="fare-row-empty">${entries.length === 0 ? '運賃データはまだありません。経路の運賃欄に金額を入れると自動で覚えます。' : '該当する区間がありません'}</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(([key, value]) => {
+    const [a, b] = key.split('|');
+    const fare = (typeof value === 'object') ? value.fare : value;
+    return `
+      <div class="fare-row">
+        <span class="from-name">${escapeHtml(a)}</span>
+        <span class="row-arrow">⇄</span>
+        <span class="to-name">${escapeHtml(b)}</span>
+        <span class="amount"><span class="yen">¥</span>${fare.toLocaleString()}</span>
+        <button class="icon-btn delete-btn" onclick="if(confirm('「${escapeAttr(a)} ⇄ ${escapeAttr(b)}」の運賃データを削除しますか？')){forgetFare('${escapeAttr(key)}');renderFareTableModal();showToast('削除しました');}" title="削除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function addFareManual() {
+  const from = document.getElementById('fareAddFrom').value.trim();
+  const to = document.getElementById('fareAddTo').value.trim();
+  const amount = document.getElementById('fareAddAmount').value.trim();
+  if (!from || !to || !amount) { showToast('出発駅・到着駅・運賃をすべて入力してください'); return; }
+  const fare = parseInt(amount);
+  if (!fare || fare <= 0) { showToast('運賃は正の数で入力してください'); return; }
+  learnFare(from, to, fare);
+  document.getElementById('fareAddFrom').value = '';
+  document.getElementById('fareAddTo').value = '';
+  document.getElementById('fareAddAmount').value = '';
+  document.getElementById('fareAddFrom').focus();
+  renderFareTableModal();
+  // Re-render city sections to apply newly learned fare
+  renderCitySections();
+  showToast(`登録しました：${from} ⇄ ${to} ¥${fare.toLocaleString()}`);
+}
+
+function exportFareXlsx() {
+  const table = loadFareTable();
+  const entries = Object.entries(table);
+  if (entries.length === 0) { showToast('書き出すデータがありません'); return; }
+  const wb = XLSX.utils.book_new();
+  const rows = [['出発駅', '到着駅', '運賃(¥)', '更新日']];
+  entries.forEach(([key, value]) => {
+    const [a, b] = key.split('|');
+    const fare = (typeof value === 'object') ? value.fare : value;
+    const updatedAt = (typeof value === 'object' && value.updatedAt) ? value.updatedAt.split('T')[0] : '';
+    rows.push([a, b, fare, updatedAt]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws, '運賃テーブル');
+  XLSX.writeFile(wb, `運賃テーブル_${new Date().toISOString().split('T')[0]}.xlsx`);
+  showToast('運賃テーブルを書き出しました');
+}
+
+function importFareXlsx(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      let added = 0, skipped = 0;
+      // ヘッダー行をスキップ（1行目）
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length < 3) continue;
+        const from = String(row[0] ?? '').trim();
+        const to = String(row[1] ?? '').trim();
+        const fare = parseInt(row[2]);
+        if (!from || !to || !fare || fare <= 0) { skipped++; continue; }
+        learnFare(from, to, fare);
+        added++;
+      }
+      renderFareTableModal();
+      renderCitySections();
+      showToast(`${added}件を読み込みました${skipped > 0 ? `（${skipped}件スキップ）` : ''}`);
+    } catch (err) {
+      console.error(err);
+      showToast('読み込みに失敗しました。形式を確認してください');
+    }
+    event.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ============================================================
+// Helpers
+// ============================================================
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2400);
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) {
+  return String(s ?? '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+}
+
+init();
+</script>
+</body>
+</html>
